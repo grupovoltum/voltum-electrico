@@ -31,12 +31,17 @@
   #title h1{margin:0;font-family:'Space Grotesk';font-weight:700;font-size:18px;line-height:1.2}
   #title p{margin:3px 0 0;color:var(--ink-soft);font-size:12.5px;line-height:1.35}
 
-  #panel{position:absolute;top:16px;right:16px;z-index:5;width:238px;
+  #panel{position:absolute;top:16px;right:16px;z-index:5;width:252px;
+    max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  #panel::-webkit-scrollbar{width:8px}
+  #panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:5px}
+  #panel::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
   .sec{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-faint);
     margin:2px 0 9px;font-weight:700}
-  .leg{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13px;cursor:pointer;user-select:none;border-radius:8px}
+  .leg{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13.5px;cursor:pointer;user-select:none;border-radius:8px}
   .leg:hover{color:#fff}
   .leg .dot{width:15px;height:15px;border-radius:50%;flex:none}
   .leg .cnt{margin-left:auto;font-family:'Space Grotesk';font-size:12px;color:var(--ink-soft);
@@ -45,7 +50,7 @@
   .leg-sub{padding:3px 0 3px 10px;font-size:12px}
   .leg-sub .dot{width:12px;height:12px;border-radius:3px}
   .hr{height:1px;background:var(--line);margin:13px -2px}
-  .tog{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;font-size:13px;cursor:pointer;user-select:none}
+  .tog{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;font-size:13.5px;cursor:pointer;user-select:none}
   .sw{width:38px;height:22px;border-radius:20px;background:rgba(255,255,255,.12);position:relative;transition:.18s;flex:none}
   .sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#cfd6dd;transition:.18s}
   .tog.on .sw{background:var(--volt)}
@@ -105,7 +110,8 @@
   #loader{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg1)}
   #loader .ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--volt);animation:spin 1s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  @media(max-width:620px){ #panel{width:198px;top:12px;right:12px;padding:11px} #title{max-width:52vw} #hint{display:none} }
+  @media(max-width:620px){ #panel{width:44vw;min-width:172px;max-width:220px;top:12px;right:12px;padding:11px}
+    #title{max-width:50vw} #title h1{font-size:16px} #hint{display:none} }
 </style>
 </head>
 <body>
