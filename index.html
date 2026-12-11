@@ -73,7 +73,7 @@
   .addrow{display:flex;gap:5px}
   .addrow .ebtn{font-size:11.5px;padding:8px 2px}
   #btn-conn.active{background:var(--cano);color:#2a1e06;border-color:var(--cano)}
-  #btn-sub.active{background:#5b4636;color:#ffdca8;border-color:#7a5a3e}
+  #via-sel{gap:5px;margin-top:6px}
   #cano-groups{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center}
   .gchip{width:26px;height:26px;border-radius:7px;border:2px solid transparent;cursor:pointer;padding:0}
   .gchip.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.2)}
@@ -157,7 +157,11 @@
     </div>
     <button class="ebtn" id="btn-conn">🔗 Conectar caños</button>
     <div id="cano-groups" style="display:none"></div>
-    <button class="ebtn" id="btn-sub" style="display:none">⬇ Subterráneo: NO</button>
+    <div id="via-sel" style="display:none">
+      <button class="segbtn on" data-via="techo">Techo</button>
+      <button class="segbtn" data-via="pared">Pared</button>
+      <button class="segbtn" data-via="piso">Piso</button>
+    </div>
     <button class="ebtn alt" id="btn-export">Exportar</button>
   </div>
   <div class="hr"></div>
@@ -182,8 +186,12 @@
   </div>
   <div class="amb" id="info-cano" style="display:none">
     <span id="info-cano-sub">Caño</span>
-    <button class="ebtn" id="btn-cano-sub" style="margin-top:4px;font-size:12px">Cambiar a subterráneo</button>
-    <div style="display:flex;gap:8px;margin-top:6px">
+    <div id="cano-via" style="display:flex;gap:5px;margin-top:5px">
+      <button class="segbtn" data-via="techo">Techo</button>
+      <button class="segbtn" data-via="pared">Pared</button>
+      <button class="segbtn" data-via="piso">Piso</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
       <button class="ebtn" id="btn-cano-paint" style="margin-top:0;font-size:12px">Pintar con grupo activo</button>
       <button class="ebtn danger" id="btn-cano-del" style="margin-top:0">Eliminar</button>
     </div>
@@ -299,6 +307,10 @@ const CANO=0xE7C27A;
 const GCOLORS=[0xE7C27A,0x05D398,0x4D79FF,0xFF5A5A,0xB06BFF,0x22D3EE,0xFFD43B,0x2E90FF];
 const GROUPS=[{n:'Grupo 1',c:GCOLORS[0],vis:true},{n:'Grupo 2',c:GCOLORS[1],vis:true},{n:'Grupo 3',c:GCOLORS[2],vis:true}];
 let activeGroup=0;
+const VIAH={techo:2.52, pared:1.30, piso:0.06};             // altura de recorrido del caño (techo = CEIL-0.08)
+const VIANOM={techo:'por el techo', pared:'por la pared (1,30 m)', piso:'subterráneo (piso)'};
+const VIACODE={techo:0,piso:1,pared:2}, CODEVIA={0:'techo',1:'piso',2:'pared'};
+const viaDe=c=>c.via||(c.sub?'piso':'techo');
 const CEIL=2.6, WT=0.11;
 const UNIT={x0:0,z0:0,x1:5.9,z1:11.24};
 const fmt=m=>m.toFixed(2).replace('.',',');
@@ -442,12 +454,13 @@ function dashedSeg(p1,p2,r,col){ const d=new THREE.Vector3().subVectors(p2,p1),l
     const m=segCyl(p1.clone().addScaledVector(dir,s),p1.clone().addScaledVector(dir,e),r,col); if(m)out.push(m); }
   return out; }
 function makeConduit(c){
-  const a=c.a,b=c.b,cy=c.sub?0.06:CEIL-0.08;
+  const via=c.via||(c.sub?'piso':'techo'); const cy=VIAH[via]!=null?VIAH[via]:CEIL-0.08;
+  const a=c.a,b=c.b;
   const col=GROUPS[(c.gi||0)%GROUPS.length].c;
   const pts=[ new THREE.Vector3(a.x,a.h??HGT[a.tipo],a.z), new THREE.Vector3(a.x,cy,a.z),
               new THREE.Vector3(b.x,cy,b.z), new THREE.Vector3(b.x,b.h??HGT[b.tipo],b.z) ];
   const g=new THREE.Group(); c.group=g;
-  for(let i=0;i<pts.length-1;i++){ if(c.sub){ dashedSeg(pts[i],pts[i+1],0.03,col).forEach(m=>g.add(m)); }
+  for(let i=0;i<pts.length-1;i++){ if(via==='piso'){ dashedSeg(pts[i],pts[i+1],0.03,col).forEach(m=>g.add(m)); }
     else { const s=segCyl(pts[i],pts[i+1],0.028,col); if(s)g.add(s); } }
   [pts[1],pts[2]].forEach(p=>{ const s=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,6),
     new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.3,roughness:.6})); s.position.copy(p); g.add(s); });
@@ -538,11 +551,11 @@ const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
 const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const info=document.getElementById('info');
 let selected=null, selEntry=null, editMode=false, dragging=null, dragMoved=false;
-let connMode=false, pendingEntry=null, selConduit=null, newSub=false;
+let connMode=false, pendingEntry=null, selConduit=null, newVia='techo';
 function handleConnect(entry){
   if(!pendingEntry){ pendingEntry=entry; entry.mark.scale.setScalar(1.45); return; }
   if(pendingEntry===entry){ entry.mark.scale.setScalar(1); pendingEntry=null; return; }
-  CONDUITS.push({a:pendingEntry.l,b:entry.l,gi:activeGroup,sub:newSub}); pendingEntry.mark.scale.setScalar(1); pendingEntry=null;
+  CONDUITS.push({a:pendingEntry.l,b:entry.l,gi:activeGroup,via:newVia}); pendingEntry.mark.scale.setScalar(1); pendingEntry=null;
   renderConduits(); updateCounts();
 }
 function pickConduit(e){ mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=-(e.clientY/innerHeight)*2+1;
@@ -591,8 +604,9 @@ function setSelectedConduit(c){
   const big=document.getElementById('info-big'); big.textContent='∿'; big.style.background=col;
   document.getElementById('info-title').textContent='Caño';
   document.getElementById('info-sub').textContent=g.n;
-  document.getElementById('info-cano-sub').textContent=g.n+(c.sub?' · subterráneo (piso)':' · aéreo (techo)');
-  document.getElementById('btn-cano-sub').textContent=c.sub?'Cambiar a aéreo (techo)':'Cambiar a subterráneo (piso)';
+  const via=c.via||(c.sub?'piso':'techo');
+  document.getElementById('info-cano-sub').textContent=g.n+' · '+VIANOM[via];
+  document.querySelectorAll('#cano-via .segbtn').forEach(x=>x.classList.toggle('on',x.dataset.via===via));
   document.getElementById('info-med').style.display='none';
   document.getElementById('info-edit').style.display='none';
   document.getElementById('info-cano').style.display='block';
@@ -656,7 +670,7 @@ document.querySelectorAll('.leg').forEach(el=>{ el.onclick=()=>{ const t=el.data
 tog('t-edit',v=>{ editMode=v; document.getElementById('edit-actions').style.display=v?'block':'none';
   if(!v){ connMode=false; document.getElementById('btn-conn').classList.remove('active');
     document.getElementById('cano-groups').style.display='none';
-    document.getElementById('btn-sub').style.display='none';
+    document.getElementById('via-sel').style.display='none';
     if(pendingEntry){ pendingEntry.mark.scale.setScalar(1); pendingEntry=null; } }
   document.getElementById('hint').innerHTML=v
     ?'<b>Edición:</b> arrastrá una boca para moverla · clic para seleccionarla'
@@ -764,16 +778,17 @@ document.getElementById('file-plan').onchange=function(){ const f=this.files[0];
 document.getElementById('btn-conn').onclick=function(){ connMode=!connMode; this.classList.toggle('active',connMode);
   if(!connMode && pendingEntry){ pendingEntry.mark.scale.setScalar(1); pendingEntry=null; }
   document.getElementById('cano-groups').style.display=connMode?'flex':'none';
-  document.getElementById('btn-sub').style.display=connMode?'block':'none';
+  document.getElementById('via-sel').style.display=connMode?'flex':'none';
   document.getElementById('hint').innerHTML=connMode
-    ?'<b>Caños:</b> elegí color y techo/subterráneo, clic en dos cajas para unirlas · clic en un caño para borrarlo'
+    ?'<b>Caños:</b> elegí color y recorrido (techo/pared/piso), clic en dos cajas para unirlas · clic en un caño para editarlo'
     :'<b>Edición:</b> arrastrá una boca para moverla · clic para seleccionarla'; };
-document.getElementById('btn-sub').onclick=function(){ newSub=!newSub; this.classList.toggle('active',newSub);
-  this.textContent=(newSub?'⬇ Subterráneo: SÍ':'⬇ Subterráneo: NO'); };
+document.querySelectorAll('#via-sel .segbtn').forEach(b=>{ b.onclick=()=>{ newVia=b.dataset.via;
+  document.querySelectorAll('#via-sel .segbtn').forEach(x=>x.classList.toggle('on',x===b)); }; });
 document.getElementById('btn-cano-del').onclick=()=>{ if(!selConduit)return; const i=CONDUITS.indexOf(selConduit);
   if(i>=0)CONDUITS.splice(i,1); selConduit=null; info.classList.remove('show'); renderConduits(); updateCounts(); };
 document.getElementById('btn-cano-paint').onclick=()=>{ if(!selConduit)return; selConduit.gi=activeGroup; renderConduits(); setSelectedConduit(selConduit); };
-document.getElementById('btn-cano-sub').onclick=()=>{ if(!selConduit)return; selConduit.sub=!selConduit.sub; renderConduits(); setSelectedConduit(selConduit); };
+document.querySelectorAll('#cano-via .segbtn').forEach(b=>{ b.onclick=()=>{ if(!selConduit)return;
+  selConduit.via=b.dataset.via; delete selConduit.sub; renderConduits(); setSelectedConduit(selConduit); }; });
 document.querySelectorAll('#info-edit .etypes button').forEach(b=>{ b.onclick=()=>{ if(!selEntry)return;
   const l=selEntry.l; if(l.tipo===b.dataset.t)return; l.tipo=b.dataset.t; l.h=HGT[b.dataset.t]; const e=rebuild(l); setSelected(e.l,e.mark); updateCounts(); renderConduits(); }; });
 document.getElementById('edit-num').onchange=function(){ if(!selEntry)return; const v=parseInt(this.value);
@@ -796,7 +811,7 @@ document.getElementById('btn-add-tab').onclick=()=>addBox('tablero');
 document.getElementById('btn-export').onclick=()=>{
   const bocas=LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:+(l.h??HGT[l.tipo]).toFixed(2),rot:l.rot||0}));
   const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
-  const conexiones=CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,c.sub?1:0]).filter(p=>p[0]!=null&&p[1]!=null);
+  const conexiones=CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,VIACODE[viaDe(c)]]).filter(p=>p[0]!=null&&p[1]!=null);
   const grupos=GROUPS.map(g=>({n:g.n,color:'#'+g.c.toString(16).padStart(6,'0')}));
   document.getElementById('exp-txt').value=JSON.stringify({bocas,conexiones,grupos},null,2);
   document.getElementById('exp').style.display='flex'; };
@@ -824,14 +839,14 @@ function flash(msg,ms){ const st=document.getElementById('import-status'); st.st
   if(ms) setTimeout(()=>{st.style.display='none';},ms); }
 function serializePlan(){ const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
   return { unit:{x1:UNIT.x1,z1:UNIT.z1}, walls:WALLS, bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:l.x,z:l.z,h:l.h,rot:l.rot||0})),
-    conexiones:CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,c.sub?1:0]).filter(p=>p[0]!=null&&p[1]!=null),
+    conexiones:CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,VIACODE[viaDe(c)]]).filter(p=>p[0]!=null&&p[1]!=null),
     grupos:GROUPS.map(g=>({n:g.n,c:g.c,vis:g.vis!==false})) }; }
 function loadPlan(o){ if(!o)return;
   if(o.unit){ UNIT.x0=0; UNIT.z0=0; UNIT.x1=o.unit.x1; UNIT.z1=o.unit.z1; }
   if(Array.isArray(o.walls)){ WALLS.length=0; o.walls.forEach(w=>WALLS.push(w)); }
   if(Array.isArray(o.bocas)){ LIGHTS.length=0; o.bocas.forEach(bb=>LIGHTS.push({...bb})); }
   if(Array.isArray(o.grupos)&&o.grupos.length){ GROUPS.length=0; o.grupos.forEach(g=>GROUPS.push({n:g.n,c:g.c,vis:g.vis!==false})); }
-  CONDUITS.length=0; (o.conexiones||[]).forEach(p=>{ const [i,j,gi,sub]=p; if(LIGHTS[i]&&LIGHTS[j])CONDUITS.push({a:LIGHTS[i],b:LIGHTS[j],gi:gi||0,sub:!!sub}); });
+  CONDUITS.length=0; (o.conexiones||[]).forEach(p=>{ const [i,j,gi,vc]=p; if(LIGHTS[i]&&LIGHTS[j])CONDUITS.push({a:LIGHTS[i],b:LIGHTS[j],gi:gi||0,via:CODEVIA[vc||0]||'techo'}); });
   CENTER.set(UNIT.x1/2,1.1,UNIT.z1/2);
   buildWalls(); buildCeil(); buildCotas(); rebuildAllLights(); renderConduits(); renderGroups();
   const dd=Math.max(UNIT.x1,UNIT.z1)||6; controls.target.copy(CENTER); camera.position.set(CENTER.x+dd*0.85,dd*0.95,CENTER.z+dd*1.1);
