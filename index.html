@@ -200,6 +200,7 @@
       <label>Z (m)<input id="edit-z" type="number" step="0.05"></label>
       <label>Altura (m)<input id="edit-h" type="number" step="0.05" min="0"></label>
     </div>
+    <button class="ebtn" id="btn-rot" style="margin-top:9px">⟳ Girar 90°</button>
     <div style="display:flex;align-items:center;gap:8px;margin-top:9px">
       <label style="font-size:12px;color:var(--ink-soft)">Nº</label>
       <input id="edit-num" type="number" min="1">
@@ -478,7 +479,8 @@ const pickables=[]; const registry=[];
 function buildLight(l){
   if(l.h===undefined) l.h=HGT[l.tipo];
   const col=COL[l.tipo], y=l.h;
-  const grp=new THREE.Group(); grp.userData.tipo=l.tipo; grp.position.set(l.x,0,l.z); scene.add(grp); groupsByType[l.tipo].push(grp);
+  const grp=new THREE.Group(); grp.userData.tipo=l.tipo; grp.position.set(l.x,0,l.z);
+  grp.rotation.y=(l.rot||0)*Math.PI/180; scene.add(grp); groupsByType[l.tipo].push(grp);
   let geo;
   if(l.tipo==='techo') geo=new THREE.CylinderGeometry(0.15,0.17,0.07,20);
   else if(l.tipo==='dicro') geo=new THREE.CylinderGeometry(0.08,0.095,0.06,16);
@@ -580,6 +582,7 @@ function updateEditPanel(l){
   if(ax!=='edit-x') document.getElementById('edit-x').value=l.x.toFixed(2);
   if(ax!=='edit-z') document.getElementById('edit-z').value=l.z.toFixed(2);
   if(ax!=='edit-h') document.getElementById('edit-h').value=(l.h??HGT[l.tipo]).toFixed(2);
+  document.getElementById('btn-rot').textContent='⟳ Girar 90°  ·  '+(l.rot||0)+'°';
   document.querySelectorAll('#info-edit .etypes button').forEach(b=>b.classList.toggle('on',b.dataset.t===l.tipo));
 }
 function setSelectedConduit(c){
@@ -782,6 +785,7 @@ document.getElementById('edit-z').onchange=function(){ if(!selEntry)return; cons
 document.getElementById('edit-h').onchange=function(){ if(!selEntry)return; const v=parseFloat(this.value);
   if(!isNaN(v)){ const l=selEntry.l; l.h=Math.round(Math.max(0,Math.min(CEIL,v))*100)/100; const e=rebuild(l); setSelected(e.l,e.mark); renderConduits(); } };
 document.getElementById('btn-del').onclick=()=>{ if(!selEntry)return; deleteLight(selEntry); setSelected(null); updateCounts(); };
+document.getElementById('btn-rot').onclick=()=>{ if(!selEntry)return; const l=selEntry.l; l.rot=((l.rot||0)+90)%360; const e=rebuild(l); setSelected(e.l,e.mark); };
 function addBox(tipo){ const cx=Math.max(0.3,Math.min(UNIT.x1-0.3,controls.target.x));
   const cz=Math.max(0.3,Math.min(UNIT.z1-0.3,controls.target.z));
   const nl={n:nextNum(tipo),tipo,x:Math.round(cx*100)/100,z:Math.round(cz*100)/100,h:HGT[tipo]};
@@ -790,7 +794,7 @@ document.getElementById('btn-add').onclick=()=>addBox('techo');
 document.getElementById('btn-add-paso').onclick=()=>addBox('paso');
 document.getElementById('btn-add-tab').onclick=()=>addBox('tablero');
 document.getElementById('btn-export').onclick=()=>{
-  const bocas=LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:+(l.h??HGT[l.tipo]).toFixed(2)}));
+  const bocas=LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:+(l.h??HGT[l.tipo]).toFixed(2),rot:l.rot||0}));
   const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
   const conexiones=CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,c.sub?1:0]).filter(p=>p[0]!=null&&p[1]!=null);
   const grupos=GROUPS.map(g=>({n:g.n,color:'#'+g.c.toString(16).padStart(6,'0')}));
@@ -819,7 +823,7 @@ const clock=new THREE.Clock();
 function flash(msg,ms){ const st=document.getElementById('import-status'); st.style.display='block'; st.textContent=msg;
   if(ms) setTimeout(()=>{st.style.display='none';},ms); }
 function serializePlan(){ const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
-  return { unit:{x1:UNIT.x1,z1:UNIT.z1}, walls:WALLS, bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:l.x,z:l.z,h:l.h})),
+  return { unit:{x1:UNIT.x1,z1:UNIT.z1}, walls:WALLS, bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:l.x,z:l.z,h:l.h,rot:l.rot||0})),
     conexiones:CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,c.sub?1:0]).filter(p=>p[0]!=null&&p[1]!=null),
     grupos:GROUPS.map(g=>({n:g.n,c:g.c,vis:g.vis!==false})) }; }
 function loadPlan(o){ if(!o)return;
