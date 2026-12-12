@@ -163,6 +163,8 @@
   <div class="leg" data-type="dicro"><span class="dot" style="background:var(--dicro)"></span>Dicroica<span class="cnt" id="c-dicro">0</span></div>
   <div class="leg" data-type="toma"><span class="dot" style="background:var(--toma)"></span>Tomacorriente<span class="cnt" id="c-toma">0</span></div>
   <div class="leg" data-type="llave"><span class="dot" style="background:var(--llave)"></span>Llave de luz<span class="cnt" id="c-llave">0</span></div>
+  <div class="leg" data-type="aa"><span class="dot" style="background:#00BCD4"></span>Toma A.A.<span class="cnt" id="c-aa">0</span></div>
+  <div class="leg" data-type="debil"><span class="dot" style="background:#B5E853"></span>Señal débil<span class="cnt" id="c-debil">0</span></div>
   <div class="hr"></div>
   <div class="sec">Instalación</div>
   <div class="leg" data-type="tablero"><span class="dot" style="background:var(--tab)"></span>Tablero<span class="cnt" id="c-tablero">0</span></div>
@@ -244,6 +246,7 @@
     <div class="etypes">
       <button data-t="techo">Luz</button><button data-t="dicro">Dicro</button>
       <button data-t="toma">Toma</button><button data-t="llave">Llave</button>
+      <button data-t="aa">A.A.</button><button data-t="debil">Señal</button>
       <button data-t="tablero">Tablero</button><button data-t="paso">Paso</button>
     </div>
     <div class="efields">
@@ -350,9 +353,9 @@ const BOCAS=[
 ];
 const LIGHTS = BOCAS.map(b=>({...b}));
 
-const COL={techo:0x2E90FF,dicro:0xFF2D9B,toma:0x9B30C9,llave:0xFF8C1A,tablero:0xF2C14E,paso:0x8A97A6};
-const TLABEL={techo:'Luz de techo',dicro:'Dicroica',toma:'Tomacorriente',llave:'Llave de luz',tablero:'Tablero',paso:'Caja de paso'};
-const HGT={techo:2.55,dicro:2.55,toma:0.30,llave:1.10,tablero:1.50,paso:2.40};
+const COL={techo:0x2E90FF,dicro:0xFF2D9B,toma:0x9B30C9,llave:0xFF8C1A,tablero:0xF2C14E,paso:0x8A97A6,aa:0x00BCD4,debil:0xB5E853};
+const TLABEL={techo:'Luz de techo',dicro:'Dicroica',toma:'Tomacorriente',llave:'Llave de luz',tablero:'Tablero',paso:'Caja de paso',aa:'Toma A.A.',debil:'Señal débil'};
+const HGT={techo:2.55,dicro:2.55,toma:0.50,llave:1.10,tablero:1.50,paso:2.40,aa:2.00,debil:0.30};
 const CANO=0xE7C27A;
 const GCOLORS=[0xE7C27A,0x05D398,0x4D79FF,0xFF5A5A,0xB06BFF,0x22D3EE,0xFFD43B,0x2E90FF];
 const GROUPS=[{n:'Grupo 1',c:GCOLORS[0],vis:true},{n:'Grupo 2',c:GCOLORS[1],vis:true},{n:'Grupo 3',c:GCOLORS[2],vis:true}];
@@ -420,8 +423,8 @@ const grid=new THREE.GridHelper(70,70,0x1b2330,0x141a24); grid.position.y=-0.01;
 
 const gCeil=new THREE.Group(); scene.add(gCeil);
 const glowMeshes=[], numLabels=[], markers=[];
-const groupsByType={techo:[],dicro:[],toma:[],llave:[],tablero:[],paso:[]};
-const shown={techo:true,dicro:true,toma:true,llave:true,tablero:true,paso:true};
+const groupsByType={techo:[],dicro:[],toma:[],llave:[],tablero:[],paso:[],aa:[],debil:[]};
+const shown={techo:true,dicro:true,toma:true,llave:true,tablero:true,paso:true,aa:true,debil:true};
 
 /* ====== LOSA + MUROS (reconstruibles para reescalar) ====== */
 const gWalls=new THREE.Group(); scene.add(gWalls);
@@ -607,7 +610,7 @@ function deleteLight(entry){ removeObjects(entry); const l=entry.l; const i=LIGH
   renderConduits(); }
 function rebuild(l){ const e=registry.find(r=>r.l===l); if(e)removeObjects(e); return buildLight(l); }
 function nextNum(t){ return Math.max(0,...LIGHTS.filter(l=>l.tipo===t).map(l=>l.n))+1; }
-function updateCounts(){ const c={techo:0,dicro:0,toma:0,llave:0,tablero:0,paso:0}; LIGHTS.forEach(l=>c[l.tipo]++);
+function updateCounts(){ const c={techo:0,dicro:0,toma:0,llave:0,tablero:0,paso:0,aa:0,debil:0}; LIGHTS.forEach(l=>c[l.tipo]++);
   for(const k in c){ const el=document.getElementById('c-'+k); if(el)el.textContent=c[k]; }
   const ec=document.getElementById('c-cano'); if(ec)ec.textContent=CONDUITS.length; }
 function rebuildAllLights(){ registry.slice().forEach(removeObjects); LIGHTS.forEach(buildLight); updateCounts(); }
