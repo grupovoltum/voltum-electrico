@@ -82,6 +82,34 @@
   .gadd:hover{color:#fff;border-color:#fff}
   .gname{flex:1 0 100%;margin-top:4px;background:#06080c;color:var(--ink);border:1px solid var(--line);
     border-radius:7px;padding:5px 8px;font-family:Manrope;font-size:12px}
+  #sel-amb{width:100%;margin-top:7px;background:#06080c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-family:Manrope;font-size:13px}
+  .stages{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+  .stages label{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:4px 0}
+  .stages input{width:17px;height:17px;accent-color:var(--volt);cursor:pointer}
+  #est-nota,.lp-nota{width:100%;margin-top:8px;background:#06080c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-family:Manrope;font-size:12.5px;resize:vertical}
+  #listpanel{position:absolute;top:16px;left:16px;z-index:8;width:min(90vw,340px);max-height:calc(100dvh - 32px);max-height:calc(100vh - 32px);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);display:none}
+  #listpanel.show{display:block}
+  #listpanel::-webkit-scrollbar{width:8px} #listpanel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:5px}
+  .lp-head{display:flex;align-items:center;justify-content:space-between;font-family:'Space Grotesk';font-size:15px}
+  .lp-close{cursor:pointer;color:var(--ink-faint);font-size:17px} .lp-close:hover{color:#fff}
+  .lp-total{margin-top:4px;color:var(--ink-soft);font-size:12.5px}
+  .lp-amb{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:9px}
+  .lp-amb-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .lp-amb-h input{flex:1;background:transparent;border:none;color:var(--ink);font-family:'Space Grotesk';font-weight:700;font-size:13.5px;padding:2px}
+  .lp-amb-h input:focus{outline:1px solid var(--line);border-radius:6px}
+  .lp-prog{display:flex;gap:4px;font-size:10.5px;color:var(--ink-soft);margin-bottom:6px;flex-wrap:wrap}
+  .lp-prog b{color:var(--volt);font-family:'Space Grotesk'}
+  .lp-el{display:flex;align-items:center;gap:7px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px}
+  .lp-el .nchip{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-family:'Space Grotesk';font-weight:700;font-size:11px;color:#04150f;flex:none;cursor:pointer}
+  .lp-el .nm{flex:1;cursor:pointer;color:var(--ink-soft)} .lp-el .nm:hover{color:#fff}
+  .lp-el .sts{display:flex;gap:4px}
+  .lp-dot{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line);cursor:pointer;display:grid;place-items:center;font-size:10px;color:#04150f}
+  .lp-dot.on{background:var(--volt);border-color:var(--volt)}
+  .lp-ambtools{display:flex;gap:6px;margin-top:8px}
+  .lp-ambtools button{flex:1;padding:6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink-soft);font-size:11.5px;cursor:pointer}
+  .lp-ambtools button:hover{color:#fff}
   #exp{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center}
   .expbox{width:min(90vw,460px);background:#0d1117;border:1px solid var(--line);border-radius:16px;padding:18px}
   .expbox h3{margin:0 0 4px;font-family:'Space Grotesk'}
@@ -126,6 +154,7 @@
 
 <div id="panel">
   <button class="ebtn" id="btn-save" style="margin:0 0 8px;display:none;background:var(--volt);color:#042A20;border-color:var(--volt);font-size:14px">💾 Guardar en la obra</button>
+  <button class="ebtn" id="btn-list" style="margin:0 0 8px;background:rgba(77,121,255,.14);color:var(--techo)">📋 Avance por ambiente</button>
   <button class="ebtn" id="btn-import" style="margin:0 0 10px">📷 Importar plano</button>
   <input id="file-plan" type="file" accept="image/*" style="display:none">
   <div id="import-status" style="font-size:11px;color:var(--ink-faint);margin:-4px 0 11px;display:none"></div>
@@ -148,6 +177,7 @@
   <div class="tog on" id="t-labels"><span>Números</span><span class="sw"></span></div>
   <div class="tog on" id="t-glow"><span>Luces encendidas</span><span class="sw"></span></div>
   <div class="tog" id="t-rotate"><span>Girar automático</span><span class="sw"></span></div>
+  <div class="tog" id="t-prog"><span>Colorear por avance</span><span class="sw"></span></div>
   <button class="ebtn" id="btn-iso" style="margin-top:8px">✂️ Aislar ambiente</button>
   <button class="ebtn alt" id="btn-isoall" style="margin-top:6px;display:none">🏠 Ver toda la casa</button>
   <div class="hr"></div>
@@ -186,6 +216,16 @@
     <span>Distancia a las paredes</span>
     <div id="info-med-txt"></div>
     <div id="info-centro" style="margin-top:6px;font-size:12.5px"></div>
+  </div>
+  <div class="amb" id="info-estado" style="display:none">
+    <span>Ambiente y avance</span>
+    <select id="sel-amb"></select>
+    <div class="stages">
+      <label id="st-canal"><input type="checkbox" data-st="canal"><span>Canalización</span></label>
+      <label id="st-cable"><input type="checkbox" data-st="cable"><span>Cableado</span></label>
+      <label id="st-art"><input type="checkbox" data-st="art"><span>Artefactos</span></label>
+    </div>
+    <textarea id="est-nota" placeholder="Nota…" rows="2"></textarea>
   </div>
   <div class="amb" id="info-cano" style="display:none">
     <span id="info-cano-sub">Caño</span>
@@ -227,6 +267,13 @@
     <textarea id="exp-txt" readonly></textarea>
     <div class="er"><button id="exp-copy">Copiar</button><button id="exp-dl">Descargar</button><button id="exp-close">Cerrar</button></div>
   </div>
+</div>
+
+<div id="listpanel">
+  <div class="lp-head"><b>Avance por ambiente</b><span class="lp-close" id="lp-x">✕</span></div>
+  <div id="lp-total" class="lp-total"></div>
+  <button class="ebtn" id="lp-addamb" style="margin:10px 0">+ Nuevo ambiente</button>
+  <div id="lp-body"></div>
 </div>
 
 <div id="hint"><b>Arrastrá</b> para girar · <b>rueda</b> zoom · <b>clic</b> en una boca</div>
@@ -314,6 +361,13 @@ const VIAH={techo:2.52, pared:1.30, piso:0.06};             // altura de recorri
 const VIANOM={techo:'por el techo', pared:'por la pared (1,30 m)', piso:'subterráneo (piso)'};
 const VIACODE={techo:0,piso:1,pared:2}, CODEVIA={0:'techo',1:'piso',2:'pared'};
 const viaDe=c=>c.via||(c.sub?'piso':'techo');
+/* ambientes + avance */
+const AMBS=[];                      // [{n:'Cocina'}, ...]
+const PCOL={none:0x8A97A6, partial:0xFF8C1A, done:0x05D398};
+let colorByProgress=false;
+function bocaProg(l){ const e=l.est||{}, d=['canal','cable','art'].filter(k=>e[k]).length; return d===0?'none':d===3?'done':'partial'; }
+function canoProg(c){ const e=c.est||{}, d=['canal','cable'].filter(k=>e[k]).length; return d===0?'none':d===2?'done':'partial'; }
+function ambName(i){ return (i>=0&&AMBS[i])?AMBS[i].n:'Sin asignar'; }
 const CEIL=2.6, WT=0.11;
 const UNIT={x0:0,z0:0,x1:5.9,z1:11.24};
 const fmt=m=>m.toFixed(2).replace('.',',');
@@ -468,7 +522,7 @@ function dashedSeg(p1,p2,r,col){ const d=new THREE.Vector3().subVectors(p2,p1),l
 function makeConduit(c){
   const via=c.via||(c.sub?'piso':'techo'); const cy=VIAH[via]!=null?VIAH[via]:CEIL-0.08;
   const a=c.a,b=c.b;
-  const col=GROUPS[(c.gi||0)%GROUPS.length].c;
+  const col=colorByProgress?PCOL[canoProg(c)]:GROUPS[(c.gi||0)%GROUPS.length].c;
   const pts=[ new THREE.Vector3(a.x,a.h??HGT[a.tipo],a.z), new THREE.Vector3(a.x,cy,a.z),
               new THREE.Vector3(b.x,cy,b.z), new THREE.Vector3(b.x,b.h??HGT[b.tipo],b.z) ];
   const g=new THREE.Group(); c.group=g;
@@ -503,7 +557,7 @@ function renderCanoLegend(){ const w=document.getElementById('cano-legend'); if(
 const pickables=[]; const registry=[];
 function buildLight(l){
   if(l.h===undefined) l.h=HGT[l.tipo];
-  const col=COL[l.tipo], y=l.h;
+  const col=colorByProgress?PCOL[bocaProg(l)]:COL[l.tipo], y=l.h;
   const grp=new THREE.Group(); grp.userData.tipo=l.tipo; grp.position.set(l.x,0,l.z);
   grp.rotation.y=(l.rot||0)*Math.PI/180; scene.add(grp); groupsByType[l.tipo].push(grp);
   let geo;
@@ -624,15 +678,16 @@ function setSelectedConduit(c){
   document.getElementById('info-med').style.display='none';
   document.getElementById('info-edit').style.display='none';
   document.getElementById('info-cano').style.display='block';
+  populateEstado();
   info.classList.add('show');
 }
 function setSelected(l,mesh){
   selConduit=null; document.getElementById('info-cano').style.display='none';
   if(selected){ selected.material.emissiveIntensity=1.0; selected.scale.set(1,1,1); }
   selected=mesh; selEntry=mesh?mesh.userData.entry:null;
-  if(!mesh){ info.classList.remove('show'); clearGroup(gSel); return; }
+  if(!mesh){ info.classList.remove('show'); clearGroup(gSel); populateEstado(); return; }
   mesh.material.emissiveIntensity=2.1; mesh.scale.set(1.35,1.35,1.35);
-  populateInfo(l); info.classList.add('show');
+  populateInfo(l); populateEstado(); info.classList.add('show');
 }
 function refreshSelected(){ if(selEntry) populateInfo(selEntry.l); }
 document.getElementById('info-x').onclick=()=>setSelected(null);
@@ -826,6 +881,88 @@ function setIsoMode(v){ isoMode=v; document.getElementById('btn-iso').classList.
   if(!v) clearIsoPreview(); }
 document.getElementById('btn-iso').onclick=()=>setIsoMode(!isoMode);
 document.getElementById('btn-isoall').onclick=()=>restoreIso();
+
+/* ====== AMBIENTES + AVANCE (estado por boca/caño + lista) ====== */
+function curObj(){ return selEntry?selEntry.l:(selConduit||null); }
+function populateEstado(){
+  const o=curObj(), box=document.getElementById('info-estado');
+  if(!o){ box.style.display='none'; return; }
+  const isCano=!!selConduit; box.style.display='block';
+  const sel=document.getElementById('sel-amb'); sel.innerHTML='';
+  const op0=document.createElement('option'); op0.value='-1'; op0.textContent='Sin asignar'; sel.appendChild(op0);
+  AMBS.forEach((a,i)=>{ const op=document.createElement('option'); op.value=String(i); op.textContent=a.n; sel.appendChild(op); });
+  sel.value=String(o.amb!=null?o.amb:-1);
+  const e=o.est||(o.est={});
+  document.getElementById('st-art').style.display=isCano?'none':'flex';
+  document.querySelectorAll('#info-estado .stages input').forEach(c=>{ c.checked=!!e[c.dataset.st]; });
+  document.getElementById('est-nota').value=o.nota||'';
+}
+document.getElementById('sel-amb').onchange=function(){ const o=curObj(); if(!o)return; o.amb=parseInt(this.value); if(listOpen)renderList(); };
+document.querySelectorAll('#info-estado .stages input').forEach(c=>{ c.onchange=()=>{ const o=curObj(); if(!o)return;
+  (o.est||(o.est={}))[c.dataset.st]=c.checked;
+  if(colorByProgress){ if(selEntry){ const ne=rebuild(o); setSelected(ne.l,ne.mark); } else { renderConduits(); setSelectedConduit(o); } }
+  if(listOpen)renderList(); }; });
+document.getElementById('est-nota').onchange=function(){ const o=curObj(); if(!o)return; o.nota=this.value; if(listOpen)renderList(); };
+
+tog('t-prog', v=>{ colorByProgress=v; setSelected(null); rebuildAllLights(); renderConduits(); });
+
+/* ---- lista / checklist ---- */
+let listOpen=false;
+document.getElementById('btn-list').onclick=()=>{ listOpen=!listOpen;
+  document.getElementById('listpanel').classList.toggle('show',listOpen); if(listOpen)renderList(); };
+document.getElementById('lp-x').onclick=()=>{ listOpen=false; document.getElementById('listpanel').classList.remove('show'); };
+document.getElementById('lp-addamb').onclick=()=>{ AMBS.push({n:'Ambiente '+(AMBS.length+1)}); renderList(); if(curObj())populateEstado(); };
+function locateEl(o,isCano){ if(isCano){ setSelectedConduit(o); activeControls.target.set((o.a.x+o.b.x)/2,is2D?0:1.1,(o.a.z+o.b.z)/2); }
+  else { const e=registry.find(r=>r.l===o); if(e){ setSelected(e.l,e.mark); activeControls.target.set(o.x,is2D?0:1.1,o.z); } } }
+function verSoloAmb(i){ const pts=[]; LIGHTS.forEach(l=>{ if((l.amb!=null?l.amb:-1)===i)pts.push(l); });
+  CONDUITS.forEach(c=>{ if((c.amb!=null?c.amb:-1)===i){pts.push(c.a);pts.push(c.b);} });
+  if(!pts.length){ return; } let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
+  pts.forEach(p=>{ x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z); });
+  const m=0.8; applyIso({x0:x0-m,z0:z0-m,x1:x1+m,z1:z1+m}); }
+function toggleStage(o,st,isCano){ (o.est||(o.est={}))[st]=!(o.est&&o.est[st]);
+  if(colorByProgress){ if(isCano) renderConduits(); else { const e=registry.find(r=>r.l===o); if(e){ const ne=rebuild(o); if(selEntry&&selEntry.l===o)setSelected(ne.l,ne.mark); } } }
+  renderList(); if(curObj()===o) populateEstado(); }
+function renderList(){
+  const body=document.getElementById('lp-body'); body.innerHTML='';
+  const all=[]; LIGHTS.forEach(l=>all.push({o:l,c:false})); CONDUITS.forEach(c=>all.push({o:c,c:true}));
+  const prog=x=>x.c?canoProg(x.o):bocaProg(x.o);
+  const doneN=all.filter(x=>prog(x)==='done').length;
+  document.getElementById('lp-total').innerHTML='Total: <b>'+doneN+'</b> / '+all.length+' listos';
+  const groups=AMBS.map((a,i)=>({name:a.n,idx:i})); groups.push({name:'Sin asignar',idx:-1});
+  groups.forEach(g=>{
+    const els=all.filter(x=>((x.o.amb!=null?x.o.amb:-1)===g.idx));
+    if(g.idx===-1 && !els.length) return;
+    const div=document.createElement('div'); div.className='lp-amb';
+    const h=document.createElement('div'); h.className='lp-amb-h';
+    if(g.idx>=0){ const inp=document.createElement('input'); inp.value=g.name;
+      inp.onchange=()=>{ AMBS[g.idx].n=inp.value.trim()||AMBS[g.idx].n; renderList(); if(curObj())populateEstado(); }; h.appendChild(inp); }
+    else { const s=document.createElement('b'); s.textContent=g.name; s.style.cssText='flex:1;color:var(--ink-faint);font-weight:700'; h.appendChild(s); }
+    div.appendChild(h);
+    const cnt=(st,onlyB)=>els.filter(x=>(!onlyB||!x.c)&&x.o.est&&x.o.est[st]).length;
+    const nB=els.filter(x=>!x.c).length;
+    const pr=document.createElement('div'); pr.className='lp-prog';
+    pr.innerHTML='Canaliz. <b>'+cnt('canal')+'/'+els.length+'</b> · Cableado <b>'+cnt('cable')+'/'+els.length+'</b>'+(nB?' · Artef. <b>'+cnt('art',true)+'/'+nB+'</b>':'');
+    div.appendChild(pr);
+    els.forEach(x=>{ const o=x.o, isCano=x.c; const row=document.createElement('div'); row.className='lp-el';
+      const col=isCano?('#'+GROUPS[(o.gi||0)%GROUPS.length].c.toString(16).padStart(6,'0')):('#'+COL[o.tipo].toString(16).padStart(6,'0'));
+      const chip=document.createElement('div'); chip.className='nchip'; chip.style.background=col; chip.textContent=isCano?'∿':o.n;
+      chip.onclick=()=>locateEl(o,isCano); row.appendChild(chip);
+      const nm=document.createElement('div'); nm.className='nm'; nm.textContent=isCano?('Caño · '+GROUPS[(o.gi||0)%GROUPS.length].n):(TLABEL[o.tipo]+' '+o.n);
+      nm.onclick=()=>locateEl(o,isCano); row.appendChild(nm);
+      const sts=document.createElement('div'); sts.className='sts';
+      (isCano?['canal','cable']:['canal','cable','art']).forEach(st=>{ const d=document.createElement('div');
+        d.className='lp-dot'+((o.est&&o.est[st])?' on':''); d.textContent=(o.est&&o.est[st])?'✓':'';
+        d.title={canal:'Canalización',cable:'Cableado',art:'Artefactos'}[st]; d.onclick=()=>toggleStage(o,st,isCano); sts.appendChild(d); });
+      row.appendChild(sts); div.appendChild(row); });
+    if(g.idx>=0){ const t=document.createElement('div'); t.className='lp-ambtools';
+      const b1=document.createElement('button'); b1.textContent='👁 Ver solo'; b1.onclick=()=>verSoloAmb(g.idx);
+      const b2=document.createElement('button'); b2.textContent='🗑 Quitar'; b2.onclick=()=>{
+        all.forEach(x=>{ const a=(x.o.amb!=null?x.o.amb:-1); if(a===g.idx)x.o.amb=-1; else if(a>g.idx)x.o.amb=a-1; });
+        AMBS.splice(g.idx,1); renderList(); if(curObj())populateEstado(); };
+      t.appendChild(b1); t.appendChild(b2); div.appendChild(t); }
+    body.appendChild(div);
+  });
+}
 document.getElementById('btn-conn').onclick=function(){ connMode=!connMode; this.classList.toggle('active',connMode);
   if(!connMode && pendingEntry){ pendingEntry.mark.scale.setScalar(1); pendingEntry=null; }
   document.getElementById('cano-groups').style.display=connMode?'flex':'none';
@@ -860,11 +997,7 @@ document.getElementById('btn-add').onclick=()=>addBox('techo');
 document.getElementById('btn-add-paso').onclick=()=>addBox('paso');
 document.getElementById('btn-add-tab').onclick=()=>addBox('tablero');
 document.getElementById('btn-export').onclick=()=>{
-  const bocas=LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:+(l.h??HGT[l.tipo]).toFixed(2),rot:l.rot||0}));
-  const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
-  const conexiones=CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,VIACODE[viaDe(c)]]).filter(p=>p[0]!=null&&p[1]!=null);
-  const grupos=GROUPS.map(g=>({n:g.n,color:'#'+g.c.toString(16).padStart(6,'0')}));
-  document.getElementById('exp-txt').value=JSON.stringify({bocas,conexiones,grupos},null,2);
+  document.getElementById('exp-txt').value=JSON.stringify(serializePlan(),null,2);
   document.getElementById('exp').style.display='flex'; };
 document.getElementById('exp-copy').onclick=function(){ const t=document.getElementById('exp-txt'); t.select();
   try{navigator.clipboard.writeText(t.value);}catch(e){document.execCommand('copy');}
@@ -889,17 +1022,23 @@ const clock=new THREE.Clock();
 function flash(msg,ms){ const st=document.getElementById('import-status'); st.style.display='block'; st.textContent=msg;
   if(ms) setTimeout(()=>{st.style.display='none';},ms); }
 function serializePlan(){ const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
-  return { unit:{x1:UNIT.x1,z1:UNIT.z1}, walls:WALLS, bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:l.x,z:l.z,h:l.h,rot:l.rot||0})),
-    conexiones:CONDUITS.map(c=>[idx.get(c.a),idx.get(c.b),c.gi||0,VIACODE[viaDe(c)]]).filter(p=>p[0]!=null&&p[1]!=null),
-    grupos:GROUPS.map(g=>({n:g.n,c:g.c,vis:g.vis!==false})) }; }
+  return { unit:{x1:UNIT.x1,z1:UNIT.z1}, walls:WALLS,
+    bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:l.h,rot:l.rot||0,amb:(l.amb!=null?l.amb:-1),est:l.est||{},nota:l.nota||''})),
+    conexiones:CONDUITS.map(c=>({a:idx.get(c.a),b:idx.get(c.b),gi:c.gi||0,via:VIACODE[viaDe(c)],amb:(c.amb!=null?c.amb:-1),est:c.est||{},nota:c.nota||''})).filter(p=>p.a!=null&&p.b!=null),
+    grupos:GROUPS.map(g=>({n:g.n,c:g.c,vis:g.vis!==false})),
+    ambientes:AMBS.map(a=>({n:a.n})) }; }
 function loadPlan(o){ if(!o)return;
   if(o.unit){ UNIT.x0=0; UNIT.z0=0; UNIT.x1=o.unit.x1; UNIT.z1=o.unit.z1; }
   if(Array.isArray(o.walls)){ WALLS.length=0; o.walls.forEach(w=>WALLS.push(w)); }
   if(Array.isArray(o.bocas)){ LIGHTS.length=0; o.bocas.forEach(bb=>LIGHTS.push({...bb})); }
   if(Array.isArray(o.grupos)&&o.grupos.length){ GROUPS.length=0; o.grupos.forEach(g=>GROUPS.push({n:g.n,c:g.c,vis:g.vis!==false})); }
-  CONDUITS.length=0; (o.conexiones||[]).forEach(p=>{ const [i,j,gi,vc]=p; if(LIGHTS[i]&&LIGHTS[j])CONDUITS.push({a:LIGHTS[i],b:LIGHTS[j],gi:gi||0,via:CODEVIA[vc||0]||'techo'}); });
+  AMBS.length=0; (o.ambientes||[]).forEach(a=>AMBS.push({n:a.n}));
+  CONDUITS.length=0; (o.conexiones||[]).forEach(p=>{ let i,j,gi,via,amb,est,nota;
+    if(Array.isArray(p)){ i=p[0];j=p[1];gi=p[2]||0;via=CODEVIA[p[3]||0]||'techo';amb=-1;est={};nota=''; }
+    else { i=p.a;j=p.b;gi=p.gi||0;via=CODEVIA[p.via||0]||'techo';amb=(p.amb!=null?p.amb:-1);est=p.est||{};nota=p.nota||''; }
+    if(LIGHTS[i]&&LIGHTS[j])CONDUITS.push({a:LIGHTS[i],b:LIGHTS[j],gi,via,amb,est,nota}); });
   CENTER.set(UNIT.x1/2,1.1,UNIT.z1/2);
-  buildWalls(); buildCeil(); buildCotas(); rebuildAllLights(); renderConduits(); renderGroups();
+  buildWalls(); buildCeil(); buildCotas(); rebuildAllLights(); renderConduits(); renderGroups(); if(listOpen)renderList();
   const dd=Math.max(UNIT.x1,UNIT.z1)||6; controls.target.copy(CENTER); camera.position.set(CENTER.x+dd*0.85,dd*0.95,CENTER.z+dd*1.1);
   controls.maxDistance=dd*4+10; ocontrols.target.set(CENTER.x,0,CENTER.z); setOrtho(); setSelected(null);
   document.getElementById('scale-w').value=(UNIT.x1-UNIT.x0).toFixed(2); }
