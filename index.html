@@ -190,6 +190,7 @@
   <div class="leg" data-type="cano"><span class="dot" style="background:var(--cano);border-radius:3px"></span>Caños<span class="cnt" id="c-cano">0</span></div>
   <div id="cano-total" style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);margin:-2px 0 6px;padding:0 2px"><span>Metros totales</span><span id="c-cano-m" style="font-family:'Space Grotesk';color:var(--volt)"></span></div>
   <div id="cano-legend"></div>
+  <div id="cano-note" style="display:none;font-size:10.5px;color:var(--ink-faint);margin:4px 2px 0;line-height:1.5"></div>
   <div class="hr"></div>
   <div class="sec">Vista</div>
   <div class="tog" id="t-2d"><span>Vista 2D (plano)</span><span class="sw"></span></div>
@@ -575,6 +576,10 @@ const fmtM=m=>m.toFixed(1).replace('.',',')+' m';
 function renderCanoLegend(){ const w=document.getElementById('cano-legend'); if(!w)return; w.innerHTML='';
   let total=0; CONDUITS.forEach(c=>total+=canoLen(c));
   const tot=document.getElementById('c-cano-m'); if(tot) tot.textContent=CONDUITS.length?fmtM(total):'';
+  const note=document.getElementById('cano-note');
+  if(note){ if(CONDUITS.length){ note.style.display='block';
+      note.innerHTML='Longitud neta. Para el pedido de materiales considerá un <b>+10%</b> ≈ <b>'+fmtM(total*1.1)+'</b> (curvas, cortes y desperdicio).';
+    } else note.style.display='none'; }
   GROUPS.forEach((g,i)=>{ const list=CONDUITS.filter(c=>(c.gi||0)===i); if(!list.length)return;
     const m=list.reduce((s,c)=>s+canoLen(c),0);
     const row=document.createElement('div'); row.className='leg leg-sub'+(g.vis===false?' off':'');
