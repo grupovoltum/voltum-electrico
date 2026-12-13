@@ -139,7 +139,23 @@
   #loader{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg1)}
   #loader .ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--volt);animation:spin 1s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .phead{position:sticky;top:-14px;z-index:3;display:flex;align-items:center;justify-content:space-between;
+    margin:-14px -14px 10px;padding:11px 14px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line)}
+  .phead span{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-faint);font-weight:700}
+  #btn-min{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid var(--line);
+    color:var(--ink);cursor:pointer;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
+  #btn-min:hover{background:rgba(255,255,255,.14)}
+  #panel-toggle{position:absolute;top:16px;right:16px;z-index:6;width:46px;height:46px;border-radius:13px;
+    background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);
+    color:var(--ink);font-size:20px;cursor:pointer;display:none;align-items:center;justify-content:center;
+    box-shadow:0 12px 34px rgba(0,0,0,.5)}
+  #panel-toggle:hover{background:rgba(255,255,255,.1)}
+  body.panel-min #panel{display:none}
+  body.panel-min #panel-toggle{display:flex}
   @media(max-width:620px){ #panel{width:44vw;min-width:172px;max-width:220px;top:12px;right:12px;padding:11px}
+    .phead{margin:-11px -11px 10px;padding:10px 11px;top:-11px}
+    #panel-toggle{top:12px;right:12px;width:42px;height:42px}
     #title{max-width:50vw} #title h1{font-size:16px} #hint{display:none} }
 </style>
 </head>
@@ -152,7 +168,9 @@
   <p>Modelo según tu plano · mové las bocas y mirá las medidas a las paredes</p>
 </div>
 
+<button id="panel-toggle" title="Mostrar panel">☰</button>
 <div id="panel">
+  <div class="phead"><span>Controles</span><button id="btn-min" title="Minimizar panel">—</button></div>
   <button class="ebtn" id="btn-save" style="margin:0 0 8px;display:none;background:var(--volt);color:#042A20;border-color:var(--volt);font-size:14px">💾 Guardar en la obra</button>
   <button class="ebtn" id="btn-list" style="margin:0 0 8px;background:rgba(77,121,255,.14);color:var(--techo)">📋 Avance por ambiente</button>
   <button class="ebtn" id="btn-import" style="margin:0 0 10px">📷 Importar plano</button>
@@ -911,6 +929,8 @@ tog('t-prog', v=>{ colorByProgress=v; setSelected(null); rebuildAllLights(); ren
 
 /* ---- lista / checklist ---- */
 let listOpen=false;
+document.getElementById('btn-min').onclick=()=>document.body.classList.add('panel-min');
+document.getElementById('panel-toggle').onclick=()=>document.body.classList.remove('panel-min');
 document.getElementById('btn-list').onclick=()=>{ listOpen=!listOpen;
   document.getElementById('listpanel').classList.toggle('show',listOpen); if(listOpen)renderList(); };
 document.getElementById('lp-x').onclick=()=>{ listOpen=false; document.getElementById('listpanel').classList.remove('show'); };
