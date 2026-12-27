@@ -59,6 +59,9 @@
   .ebtn{width:100%;margin-top:6px;padding:9px;border-radius:10px;border:1px solid var(--line);
     background:rgba(5,211,152,.14);color:var(--volt);font-family:'Space Grotesk';font-weight:600;font-size:13px;cursor:pointer}
   .ebtn:hover{background:rgba(5,211,152,.22)}
+  .wsel-btn{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:5px 2px;font-size:10.5px;font-family:'Space Grotesk';cursor:pointer;white-space:nowrap}
+  .wsel-btn:hover:not(:disabled){background:rgba(5,211,152,.2);border-color:var(--volt)}
+  .wsel-btn:disabled{opacity:.38;cursor:default}
   .ebtn.alt{background:rgba(77,121,255,.14);color:var(--techo)}
   .ebtn.danger{width:auto;background:rgba(255,90,90,.14);color:#ff8a8a;border-color:rgba(255,90,90,.3);margin-top:0;padding:7px 12px}
   .etypes{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
@@ -237,6 +240,7 @@
   <div class="amb" id="info-med">
     <span>Distancia a las paredes</span>
     <div id="info-med-txt"></div>
+    <div id="info-med-btns" style="display:flex;gap:5px;margin-top:7px"></div>
     <div id="info-centro" style="margin-top:6px;font-size:12.5px"></div>
   </div>
   <div class="amb" id="info-estado" style="display:none">
@@ -495,30 +499,42 @@ function dimSeg(parent,ax,az,bx,bz,text){
   line.position.set((ax+bx)/2,0.1,(az+bz)/2); parent.add(line);
   const lab=makeLabel(text,'#05D398'); lab.position.set((ax+bx)/2,0.28,(az+bz)/2); parent.add(lab);
 }
-// distancia a la pared más cercana en cada dirección
-function wallsNear(x,z){
-  let dL=Infinity,dR=Infinity,dF=Infinity,dB=Infinity;
-  for(const w of WALLS){
-    if(w.o==='V'){ const wx=w.a[0],z0=Math.min(w.a[1],w.b[1]),z1=Math.max(w.a[1],w.b[1]);
-      if(z>=z0-0.04&&z<=z1+0.04){ if(wx<=x)dL=Math.min(dL,x-wx); else dR=Math.min(dR,wx-x); } }
-    else{ const wz=w.a[1],x0=Math.min(w.a[0],w.b[0]),x1=Math.max(w.a[0],w.b[0]);
-      if(x>=x0-0.04&&x<=x1+0.04){ if(wz<=z)dF=Math.min(dF,z-wz); else dB=Math.min(dB,wz-z); } }
-  }
-  return {dL,dR,dF,dB};
+// interseccion rayo-segmento en el plano XZ; distancia t>0 o null
+function raySegT(px,pz,dx,dz,ax,az,bx,bz){
+  const sx=bx-ax, sz=bz-az, det=sx*dz - dx*sz;
+  if(Math.abs(det)<1e-9) return null;
+  const t=(-(ax-px)*sz + sx*(az-pz))/det;
+  const u=(dx*(az-pz) - dz*(ax-px))/det;
+  return (t>0.02 && u>=-0.01 && u<=1.01)?t:null;
+}
+// paredes que cruza un rayo desde (x,z) en direccion (dx,dz), ordenadas por distancia
+function wallHitsDir(x,z,dx,dz){ const out=[];
+  for(const w of WALLS){ const t=raySegT(x,z,dx,dz,w.a[0],w.a[1],w.b[0],w.b[1]); if(t!=null) out.push(t); }
+  out.sort((a,b)=>a-b);
+  const ded=[]; out.forEach(t=>{ if(!ded.length||Math.abs(t-ded[ded.length-1])>0.03) ded.push(t); });
+  return ded; }
+const SIDES=[['L',-1,0,'Izq'],['R',1,0,'Der'],['F',0,-1,'Frente'],['B',0,1,'Fondo']];
+// distancias a las paredes en el marco rotado de la boca, con pared elegible por lado
+function bocaSides(l){
+  const th=(l.rot||0)*Math.PI/180, c=Math.cos(th), s=Math.sin(th), sel=l.wsel||{}, out={};
+  SIDES.forEach(a=>{ const k=a[0], dx=a[1]*c - a[2]*s, dz=a[1]*s + a[2]*c;
+    const hits=wallHitsDir(l.x,l.z,dx,dz);
+    let idx=sel[k]||0; if(idx>=hits.length) idx=Math.max(0,hits.length-1);
+    out[k]={lab:a[3],dx,dz,d:hits.length?hits[idx]:Infinity,idx,count:hits.length}; });
+  return out;
 }
 function drawBocaDims(l){
   clearGroup(gSel);
-  const d=wallsNear(l.x,l.z);
+  const S=bocaSides(l);
   const yTop=(l.h!==undefined)?l.h:HGT[l.tipo];
   const drop=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,yTop,6),
     new THREE.MeshBasicMaterial({color:0x05D398,transparent:true,opacity:.5}));
   drop.position.set(l.x,yTop/2,l.z); gSel.add(drop);
-  if(isFinite(d.dL)) dimSeg(gSel,l.x-d.dL,l.z,l.x,l.z,fmt(d.dL));
-  if(isFinite(d.dR)) dimSeg(gSel,l.x,l.z,l.x+d.dR,l.z,fmt(d.dR));
-  if(isFinite(d.dF)) dimSeg(gSel,l.x,l.z-d.dF,l.x,l.z,fmt(d.dF));
-  if(isFinite(d.dB)) dimSeg(gSel,l.x,l.z,l.x,l.z+d.dB,fmt(d.dB));
-  return d;
+  SIDES.forEach(a=>{ const o=S[a[0]]; if(isFinite(o.d)) dimSeg(gSel,l.x,l.z,l.x+o.dx*o.d,l.z+o.dz*o.d,fmt(o.d)); });
+  return S;
 }
+function cycleWall(k){ if(!selEntry)return; const l=selEntry.l; const S=bocaSides(l); if(S[k].count<=1)return;
+  l.wsel=l.wsel||{}; l.wsel[k]=((l.wsel[k]||0)+1)%S[k].count; populateInfo(l); }
 // cotas generales (reconstruibles)
 function buildCotas(){ const vis=gCotas.visible; clearG(gCotas);
   dimSeg(gCotas,UNIT.x0,UNIT.z1+0.5,UNIT.x1,UNIT.z1+0.5,`${fmt(UNIT.x1-UNIT.x0)} m`);
@@ -652,7 +668,7 @@ LIGHTS.forEach(buildLight); updateCounts();
 const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
 const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const info=document.getElementById('info');
-let selected=null, selEntry=null, editMode=false, dragging=null, dragMoved=false;
+let selected=null, selEntry=null, editMode=false, dragging=null, dragMoved=false, dragArmed=false, grabOff={x:0,z:0};
 let connMode=false, pendingEntry=null, selConduit=null, newVia='techo';
 let isoMode=false, isoStart=null;
 function handleConnect(entry){
@@ -677,13 +693,18 @@ function populateInfo(l){
   document.getElementById('info-title').textContent=TLABEL[l.tipo];
   document.getElementById('info-sub').textContent=
     (l.tipo==='techo'||l.tipo==='dicro')?('Punto de luz · h '+fmt(l.h)+' m'):(TLABEL[l.tipo]+' · h '+fmt(l.h)+' m');
-  const d=drawBocaDims(l);
+  const S=drawBocaDims(l);
   const fv=v=>isFinite(v)?('<b>'+fmt(v)+'</b>'):'—';
   document.getElementById('info-med-txt').innerHTML=
-    `Izq ${fv(d.dL)} · Der ${fv(d.dR)} m<br>Frente ${fv(d.dF)} · Fondo ${fv(d.dB)} m`;
+    `Izq ${fv(S.L.d)} · Der ${fv(S.R.d)} m<br>Frente ${fv(S.F.d)} · Fondo ${fv(S.B.d)} m`;
+  const bw=document.getElementById('info-med-btns'); if(bw){ bw.innerHTML='';
+    SIDES.forEach(a=>{ const o=S[a[0]]; const b=document.createElement('button'); b.className='wsel-btn';
+      b.textContent=a[3]+(o.count>1?(' '+(o.idx+1)+'/'+o.count):''); b.disabled=o.count<=1;
+      b.title=o.count>1?('Cambiar de pared · '+a[3]):'Solo hay una pared de este lado';
+      b.onclick=()=>cycleWall(a[0]); bw.appendChild(b); }); }
   const cen=document.getElementById('info-centro'); const tol=0.15;
-  const cX=isFinite(d.dL)&&isFinite(d.dR)&&Math.abs(d.dL-d.dR)<=tol;
-  const cZ=isFinite(d.dF)&&isFinite(d.dB)&&Math.abs(d.dF-d.dB)<=tol;
+  const cX=isFinite(S.L.d)&&isFinite(S.R.d)&&Math.abs(S.L.d-S.R.d)<=tol;
+  const cZ=isFinite(S.F.d)&&isFinite(S.B.d)&&Math.abs(S.F.d-S.B.d)<=tol;
   const ok=cX&&cZ;
   cen.textContent= ok?'● Centrada entre paredes'
     :(cX?'● Centrada a lo ancho':cZ?'● Centrada a lo largo':'● No está centrada');
@@ -735,13 +756,17 @@ function floorPt(e){ mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=-(e.clientY/inn
 let downXY=null;
 renderer.domElement.addEventListener('pointerdown',e=>{ downXY=[e.clientX,e.clientY]; dragMoved=false;
   if(isoMode){ isoStart=floorPt(e); activeControls.enabled=false; return; }
-  if(editMode && !connMode){ const en=pointerPick(e); if(en){ dragging=en; activeControls.enabled=false; setSelected(en.l,en.mark); } } });
+  if(editMode && !connMode){ const en=pointerPick(e); if(en){ dragging=en; dragArmed=false;
+      const fp=floorPt(e); grabOff=fp?{x:en.l.x-fp.x,z:en.l.z-fp.z}:{x:0,z:0};
+      activeControls.enabled=false; setSelected(en.l,en.mark); } } });
 renderer.domElement.addEventListener('pointermove',e=>{
   if(isoMode && isoStart){ const p=floorPt(e); if(p) updateIsoPreview(isoStart.x,isoStart.z,p.x,p.z); return; }
-  if(!dragging)return; const pt=floorPt(e); if(!pt)return;
+  if(!dragging)return;
+  if(!dragArmed){ const md=downXY?Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1]):99; if(md<6) return; dragArmed=true; }
+  const pt=floorPt(e); if(!pt)return;
   dragMoved=true; const l=dragging.l;
-  l.x=Math.round(Math.max(-1,Math.min(UNIT.x1+1,pt.x))*100)/100;
-  l.z=Math.round(Math.max(-1,Math.min(UNIT.z1+1,pt.z))*100)/100;
+  l.x=Math.round(Math.max(-1,Math.min(UNIT.x1+1,pt.x+grabOff.x))*100)/100;
+  l.z=Math.round(Math.max(-1,Math.min(UNIT.z1+1,pt.z+grabOff.z))*100)/100;
   dragging.grp.position.set(l.x,0,l.z); refreshSelected(); if(CONDUITS.length) renderConduits(); });
 renderer.domElement.addEventListener('pointerup',e=>{
   if(isoMode){ activeControls.enabled=true;
@@ -1060,7 +1085,7 @@ function flash(msg,ms){ const st=document.getElementById('import-status'); st.st
   if(ms) setTimeout(()=>{st.style.display='none';},ms); }
 function serializePlan(){ const idx=new Map(LIGHTS.map((l,i)=>[l,i]));
   return { unit:{x1:UNIT.x1,z1:UNIT.z1}, walls:WALLS,
-    bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:l.h,rot:l.rot||0,amb:(l.amb!=null?l.amb:-1),est:l.est||{},nota:l.nota||''})),
+    bocas:LIGHTS.map(l=>({n:l.n,tipo:l.tipo,x:+l.x.toFixed(2),z:+l.z.toFixed(2),h:l.h,rot:l.rot||0,wsel:l.wsel||{},amb:(l.amb!=null?l.amb:-1),est:l.est||{},nota:l.nota||''})),
     conexiones:CONDUITS.map(c=>({a:idx.get(c.a),b:idx.get(c.b),gi:c.gi||0,via:VIACODE[viaDe(c)],amb:(c.amb!=null?c.amb:-1),est:c.est||{},nota:c.nota||''})).filter(p=>p.a!=null&&p.b!=null),
     grupos:GROUPS.map(g=>({n:g.n,c:g.c,vis:g.vis!==false})),
     ambientes:AMBS.map(a=>({n:a.n})) }; }
